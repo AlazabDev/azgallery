@@ -89,17 +89,45 @@ function CloudinaryPage() {
     }
   }
 
-  async function loadCloudinary() {
+  async function loadCloudinary(reset = true): Promise<string | null> {
     setLoading(true);
     setError(null);
     try {
-      const result = await listCloudinary({ data: { adminKey, prefix, maxResults } });
-      setImages(result.images);
-      setSelected(new Set());
+      const result = await listCloudinary({
+        data: { adminKey, prefix, maxResults, cursor: reset ? null : nextCursor },
+      });
+      setImages((prev) => {
+        const base = reset ? [] : prev;
+        const seen = new Set(base.map((i) => i.public_id));
+        const merged = [...base];
+        for (const img of result.images) if (!seen.has(img.public_id)) merged.push(img);
+        return merged;
+      });
+      setNextCursor(result.nextCursor ?? null);
+      if (reset) setSelected(new Set());
+      return result.nextCursor ?? null;
     } catch (err) {
       setError(err instanceof Error ? err.message : "فشل تحميل صور Cloudinary");
+      return null;
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadAllRemaining() {
+    if (autoLoading) return;
+    setAutoLoading(true);
+    setError(null);
+    try {
+      let cursor = nextCursor;
+      if (images.length === 0) cursor = await loadCloudinary(true);
+      let guard = 0;
+      while (cursor && guard < 100) {
+        guard++;
+        cursor = await loadCloudinary(false);
+      }
+    } finally {
+      setAutoLoading(false);
     }
   }
 
@@ -124,22 +152,31 @@ function CloudinaryPage() {
     if (selectedImages.length === 0) return;
     setImporting(true);
     setError(null);
+    const urls = selectedImages.map((image) => image.display_url);
+    const CHUNK = 400;
+    let totalInserted = 0;
+    setImportProgress({ done: 0, total: urls.length });
     try {
-      const urls = selectedImages.map((image) => image.display_url);
-      const result = await bulkImport({
-        data: {
-          adminKey,
-          projectId,
-          urls,
-          phase: (phase || null) as Phase | null,
-        },
-      });
-      alert(`تم استيراد ${result.inserted} صورة من Cloudinary`);
+      for (let i = 0; i < urls.length; i += CHUNK) {
+        const slice = urls.slice(i, i + CHUNK);
+        const result = await bulkImport({
+          data: {
+            adminKey,
+            projectId,
+            urls: slice,
+            phase: (phase || null) as Phase | null,
+          },
+        });
+        totalInserted += result.inserted;
+        setImportProgress({ done: Math.min(i + slice.length, urls.length), total: urls.length });
+      }
+      alert(`تم استيراد ${totalInserted} صورة من Cloudinary`);
       setSelected(new Set());
     } catch (err) {
       setError(err instanceof Error ? err.message : "فشل استيراد الصور");
     } finally {
       setImporting(false);
+      setImportProgress(null);
     }
   }
 
