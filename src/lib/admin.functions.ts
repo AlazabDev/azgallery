@@ -269,9 +269,10 @@ export const adminListCloudinaryImages = createServerFn({ method: "POST" })
       direction: "desc",
     });
     if (data.prefix) params.set("prefix", data.prefix);
+    if (data.cursor) params.set("next_cursor", data.cursor);
 
     const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName!)}/resources/image/upload?${params.toString()}`,
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/resources/image/upload?${params.toString()}`,
       {
         headers: {
           Authorization: `Basic ${btoa(`${apiKey}:${apiSecret}`)}`,
