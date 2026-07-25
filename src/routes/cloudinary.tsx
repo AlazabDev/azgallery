@@ -244,16 +244,16 @@ function CloudinaryPage() {
               <input
                 type="number"
                 min={1}
-                max={100}
+                max={500}
                 value={maxResults}
-                onChange={(event) => setMaxResults(Math.min(100, Math.max(1, Number(event.target.value) || 50)))}
+                onChange={(event) => setMaxResults(Math.min(500, Math.max(1, Number(event.target.value) || 100)))}
                 className={`w-full ${inputClass}`}
               />
             </label>
             <button
               type="button"
-              onClick={() => void loadCloudinary()}
-              disabled={loading}
+              onClick={() => void loadCloudinary(true)}
+              disabled={loading || autoLoading}
               className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#030957] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 lg:mt-6"
             >
               {loading ? <RefreshCw className="size-4 animate-spin" /> : <Search className="size-4" />}
@@ -269,6 +269,28 @@ function CloudinaryPage() {
               {selected.size === images.length && images.length > 0 ? "إلغاء الكل" : "تحديد الكل"}
             </button>
           </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>محمّل: <b className="text-foreground">{images.length}</b></span>
+            {nextCursor ? <span className="text-emerald-700">توجد صفحات إضافية</span> : images.length > 0 ? <span>تم تحميل كل الصور</span> : null}
+            <button
+              type="button"
+              onClick={() => void loadCloudinary(false)}
+              disabled={!nextCursor || loading || autoLoading}
+              className="ms-auto inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 font-semibold hover:bg-muted disabled:opacity-50"
+            >
+              <RefreshCw className={`size-3 ${loading ? "animate-spin" : ""}`} /> تحميل الصفحة التالية
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadAllRemaining()}
+              disabled={(!nextCursor && images.length > 0) || autoLoading}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FFB900] px-3 py-1.5 font-bold text-[#030957] hover:opacity-90 disabled:opacity-50"
+            >
+              <DownloadCloud className="size-3" /> {autoLoading ? "جاري تحميل الكل..." : "تحميل كل الباقي"}
+            </button>
+          </div>
+
 
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_180px_auto]">
             <label className="block">
