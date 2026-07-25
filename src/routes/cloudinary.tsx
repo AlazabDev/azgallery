@@ -39,13 +39,16 @@ function CloudinaryPage() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [projectId, setProjectId] = useState("");
   const [prefix, setPrefix] = useState("");
-  const [maxResults, setMaxResults] = useState(50);
+  const [maxResults, setMaxResults] = useState(100);
   const [phase, setPhase] = useState<"" | Phase>("");
   const [images, setImages] = useState<CloudinaryImage[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [autoLoading, setAutoLoading] = useState(false);
+  const [importProgress, setImportProgress] = useState<{ done: number; total: number } | null>(null);
 
   useEffect(() => {
     const stored = sessionStorage.getItem(KEY_STORAGE);
@@ -86,17 +89,45 @@ function CloudinaryPage() {
     }
   }
 
-  async function loadCloudinary() {
+  async function loadCloudinary(reset = true): Promise<string | null> {
     setLoading(true);
     setError(null);
     try {
-      const result = await listCloudinary({ data: { adminKey, prefix, maxResults } });
-      setImages(result.images);
-      setSelected(new Set());
+      const result = await listCloudinary({
+        data: { adminKey, prefix, maxResults, cursor: reset ? null : nextCursor },
+      });
+      setImages((prev) => {
+        const base = reset ? [] : prev;
+        const seen = new Set(base.map((i) => i.public_id));
+        const merged = [...base];
+        for (const img of result.images) if (!seen.has(img.public_id)) merged.push(img);
+        return merged;
+      });
+      setNextCursor(result.nextCursor ?? null);
+      if (reset) setSelected(new Set());
+      return result.nextCursor ?? null;
     } catch (err) {
       setError(err instanceof Error ? err.message : "فشل تحميل صور Cloudinary");
+      return null;
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadAllRemaining() {
+    if (autoLoading) return;
+    setAutoLoading(true);
+    setError(null);
+    try {
+      let cursor = nextCursor;
+      if (images.length === 0) cursor = await loadCloudinary(true);
+      let guard = 0;
+      while (cursor && guard < 100) {
+        guard++;
+        cursor = await loadCloudinary(false);
+      }
+    } finally {
+      setAutoLoading(false);
     }
   }
 
@@ -121,22 +152,31 @@ function CloudinaryPage() {
     if (selectedImages.length === 0) return;
     setImporting(true);
     setError(null);
+    const urls = selectedImages.map((image) => image.display_url);
+    const CHUNK = 400;
+    let totalInserted = 0;
+    setImportProgress({ done: 0, total: urls.length });
     try {
-      const urls = selectedImages.map((image) => image.display_url);
-      const result = await bulkImport({
-        data: {
-          adminKey,
-          projectId,
-          urls,
-          phase: (phase || null) as Phase | null,
-        },
-      });
-      alert(`تم استيراد ${result.inserted} صورة من Cloudinary`);
+      for (let i = 0; i < urls.length; i += CHUNK) {
+        const slice = urls.slice(i, i + CHUNK);
+        const result = await bulkImport({
+          data: {
+            adminKey,
+            projectId,
+            urls: slice,
+            phase: (phase || null) as Phase | null,
+          },
+        });
+        totalInserted += result.inserted;
+        setImportProgress({ done: Math.min(i + slice.length, urls.length), total: urls.length });
+      }
+      alert(`تم استيراد ${totalInserted} صورة من Cloudinary`);
       setSelected(new Set());
     } catch (err) {
       setError(err instanceof Error ? err.message : "فشل استيراد الصور");
     } finally {
       setImporting(false);
+      setImportProgress(null);
     }
   }
 
@@ -204,16 +244,16 @@ function CloudinaryPage() {
               <input
                 type="number"
                 min={1}
-                max={100}
+                max={500}
                 value={maxResults}
-                onChange={(event) => setMaxResults(Math.min(100, Math.max(1, Number(event.target.value) || 50)))}
+                onChange={(event) => setMaxResults(Math.min(500, Math.max(1, Number(event.target.value) || 100)))}
                 className={`w-full ${inputClass}`}
               />
             </label>
             <button
               type="button"
-              onClick={() => void loadCloudinary()}
-              disabled={loading}
+              onClick={() => void loadCloudinary(true)}
+              disabled={loading || autoLoading}
               className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#030957] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 lg:mt-6"
             >
               {loading ? <RefreshCw className="size-4 animate-spin" /> : <Search className="size-4" />}
@@ -229,6 +269,28 @@ function CloudinaryPage() {
               {selected.size === images.length && images.length > 0 ? "إلغاء الكل" : "تحديد الكل"}
             </button>
           </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>محمّل: <b className="text-foreground">{images.length}</b></span>
+            {nextCursor ? <span className="text-emerald-700">توجد صفحات إضافية</span> : images.length > 0 ? <span>تم تحميل كل الصور</span> : null}
+            <button
+              type="button"
+              onClick={() => void loadCloudinary(false)}
+              disabled={!nextCursor || loading || autoLoading}
+              className="ms-auto inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 font-semibold hover:bg-muted disabled:opacity-50"
+            >
+              <RefreshCw className={`size-3 ${loading ? "animate-spin" : ""}`} /> تحميل الصفحة التالية
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadAllRemaining()}
+              disabled={(!nextCursor && images.length > 0) || autoLoading}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FFB900] px-3 py-1.5 font-bold text-[#030957] hover:opacity-90 disabled:opacity-50"
+            >
+              <DownloadCloud className="size-3" /> {autoLoading ? "جاري تحميل الكل..." : "تحميل كل الباقي"}
+            </button>
+          </div>
+
 
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_180px_auto]">
             <label className="block">
@@ -260,7 +322,11 @@ function CloudinaryPage() {
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FFB900] px-4 py-2 text-sm font-bold text-[#030957] hover:opacity-90 disabled:opacity-50"
             >
               <DownloadCloud className="size-4" />
-              {importing ? "جاري الاستيراد..." : "استيراد المحدد"}
+              {importing
+                ? importProgress
+                  ? `استيراد ${importProgress.done}/${importProgress.total}`
+                  : "جاري الاستيراد..."
+                : "استيراد المحدد"}
             </button>
           </div>
         </div>

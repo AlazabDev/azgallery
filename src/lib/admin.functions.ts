@@ -227,20 +227,30 @@ type CloudinaryResource = {
 const cloudinaryListInput = z.object({
   adminKey: z.string().min(8),
   prefix: z.string().trim().max(300).optional().default(""),
-  maxResults: z.number().int().min(1).max(100).optional().default(50),
+  maxResults: z.number().int().min(1).max(500).optional().default(100),
+  cursor: z.string().trim().max(500).optional().nullable(),
 });
 
 function requireCloudinaryConfig() {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const apiKey = process.env.CLOUDINARY_API_KEY;
-  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  let cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  let apiKey = process.env.CLOUDINARY_API_KEY;
+  let apiSecret = process.env.CLOUDINARY_API_SECRET;
+  const url = process.env.CLOUDINARY_URL;
+  if ((!cloudName || !apiKey || !apiSecret) && url) {
+    const m = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/);
+    if (m) {
+      apiKey = apiKey || m[1];
+      apiSecret = apiSecret || m[2];
+      cloudName = cloudName || m[3];
+    }
+  }
   const missing = [
     ...(!cloudName ? ["CLOUDINARY_CLOUD_NAME"] : []),
     ...(!apiKey ? ["CLOUDINARY_API_KEY"] : []),
     ...(!apiSecret ? ["CLOUDINARY_API_SECRET"] : []),
   ];
-  if (missing.length) throw new Error(`Missing Cloudinary environment variable(s): ${missing.join(", ")}.`);
-  return { cloudName, apiKey, apiSecret };
+  if (missing.length) throw new Error(`Cloudinary غير مضبوط. أضف CLOUDINARY_URL أو (${missing.join(", ")}).`);
+  return { cloudName: cloudName!, apiKey: apiKey!, apiSecret: apiSecret! };
 }
 
 function addCloudinaryTransform(url: string, transform: string) {
@@ -259,9 +269,10 @@ export const adminListCloudinaryImages = createServerFn({ method: "POST" })
       direction: "desc",
     });
     if (data.prefix) params.set("prefix", data.prefix);
+    if (data.cursor) params.set("next_cursor", data.cursor);
 
     const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName!)}/resources/image/upload?${params.toString()}`,
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/resources/image/upload?${params.toString()}`,
       {
         headers: {
           Authorization: `Basic ${btoa(`${apiKey}:${apiSecret}`)}`,
