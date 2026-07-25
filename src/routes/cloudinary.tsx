@@ -322,7 +322,11 @@ function CloudinaryPage() {
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FFB900] px-4 py-2 text-sm font-bold text-[#030957] hover:opacity-90 disabled:opacity-50"
             >
               <DownloadCloud className="size-4" />
-              {importing ? "جاري الاستيراد..." : "استيراد المحدد"}
+              {importing
+                ? importProgress
+                  ? `استيراد ${importProgress.done}/${importProgress.total}`
+                  : "جاري الاستيراد..."
+                : "استيراد المحدد"}
             </button>
           </div>
         </div>
