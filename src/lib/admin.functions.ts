@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { cloudinaryPublicId } from "@/lib/cloudinary-image";
 
 function fail(msg: string, err: unknown): never {
   console.error(`[AzGallery admin] ${msg}`, err);
