@@ -77,3 +77,23 @@ export function responsiveThumbnail(
 export function lqipUrl(url: string | null | undefined): string {
   return cldTransform(url, "f_auto,q_auto:low,w_32,e_blur:400");
 }
+
+/**
+ * Extracts the Cloudinary public_id from a delivery URL (without extension).
+ * Strips transformation and version segments. Falls back to the normalized URL
+ * for non-Cloudinary sources so it can still be used as a dedupe key.
+ */
+export function cloudinaryPublicId(url: string | null | undefined): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!isCloudinaryUrl(trimmed)) return trimmed.split("?")[0];
+  const afterUpload = trimmed.split("?")[0].split(MARKER)[1] ?? "";
+  const parts = afterUpload.split("/").filter(Boolean);
+  // drop leading transformation segments (contain "_" params like f_auto,q_auto)
+  while (parts.length > 1 && /(^|,)[a-z]{1,3}_[^/]*/.test(parts[0]) && parts[0].includes("_")) {
+    parts.shift();
+  }
+  if (parts.length > 1 && /^v\d+$/.test(parts[0])) parts.shift();
+  const path = parts.join("/");
+  return path.replace(/\.[a-zA-Z0-9]+$/, "");
+}
