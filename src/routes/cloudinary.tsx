@@ -155,6 +155,7 @@ function CloudinaryPage() {
     const urls = selectedImages.map((image) => image.display_url);
     const CHUNK = 400;
     let totalInserted = 0;
+    let totalSkipped = 0;
     setImportProgress({ done: 0, total: urls.length });
     try {
       for (let i = 0; i < urls.length; i += CHUNK) {
@@ -168,10 +169,12 @@ function CloudinaryPage() {
           },
         });
         totalInserted += result.inserted;
+        totalSkipped += result.skipped ?? 0;
         setImportProgress({ done: Math.min(i + slice.length, urls.length), total: urls.length });
       }
-      alert(`تم استيراد ${totalInserted} صورة من Cloudinary`);
+      alert(`تم استيراد ${totalInserted} صورة${totalSkipped > 0 ? ` — وتم تخطي ${totalSkipped} صورة مكررة` : ""}`);
       setSelected(new Set());
+
     } catch (err) {
       setError(err instanceof Error ? err.message : "فشل استيراد الصور");
     } finally {
