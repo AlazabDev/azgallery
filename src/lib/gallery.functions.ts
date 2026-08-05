@@ -23,7 +23,7 @@ const publicProjectSelect =
   "id, slug, name, description, location, cover_image_url, created_at" as const;
 
 export const listProjects = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
+  const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
   const { data: projects, error } = await supabaseAdmin
     .from("projects")
     .select(publicProjectSelect)
@@ -64,7 +64,7 @@ export const listProjects = createServerFn({ method: "GET" }).handler(async () =
 export const getProject = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
+    const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
     const { data: project, error } = await supabaseAdmin
       .from("projects")
       .select(publicProjectSelect)
@@ -102,7 +102,7 @@ export const getImageComments = createServerFn({ method: "GET" })
     z.object({ imageId: z.string().uuid() }).parse(d),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
+    const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
 
     // Verify the image belongs to a public project before returning comments
     const { data: img, error: imgError } = await supabaseAdmin
@@ -138,7 +138,7 @@ const commentSchema = z.object({
 export const addComment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => commentSchema.parse(d))
   .handler(async ({ data }) => {
-    const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
+    const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
 
     const { data: settings } = await supabaseAdmin
       .from("gallery_settings").select("comments_enabled, positional_comments_enabled, require_visitor_phone").eq("id", "default").maybeSingle();
