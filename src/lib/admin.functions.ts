@@ -197,11 +197,39 @@ export const adminBulkImportImages = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
-    const { data: existing } = await supabaseAdmin
-      .from("project_images").select("sort_order").eq("project_id", data.projectId)
-      .order("sort_order", { ascending: false }).limit(1);
-    const start = (existing?.[0]?.sort_order ?? -1) + 1;
-    const rows = data.urls.map((url, i) => ({
+
+    // Existing public_ids in this project (paged, to cover large galleries)
+    const existingIds = new Set<string>();
+    let maxSort = -1;
+    const PAGE = 1000;
+    for (let from = 0; ; from += PAGE) {
+      const { data: page, error: readError } = await supabaseAdmin
+        .from("project_images")
+        .select("image_url, sort_order")
+        .eq("project_id", data.projectId)
+        .order("sort_order", { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (readError) fail("Unable to read existing images.", readError);
+      for (const row of page ?? []) {
+        existingIds.add(cloudinaryPublicId(row.image_url));
+        if (typeof row.sort_order === "number" && row.sort_order > maxSort) maxSort = row.sort_order;
+      }
+      if (!page || page.length < PAGE) break;
+    }
+
+    const seen = new Set<string>();
+    const fresh: string[] = [];
+    let skipped = 0;
+    for (const url of data.urls) {
+      const id = cloudinaryPublicId(url);
+      if (!id || existingIds.has(id) || seen.has(id)) { skipped++; continue; }
+      seen.add(id);
+      fresh.push(url);
+    }
+    if (fresh.length === 0) return { inserted: 0, skipped };
+
+    const start = maxSort + 1;
+    const rows = fresh.map((url, i) => ({
       project_id: data.projectId,
       image_url: url,
       sort_order: start + i,
@@ -209,8 +237,9 @@ export const adminBulkImportImages = createServerFn({ method: "POST" })
     }));
     const { error, count } = await supabaseAdmin.from("project_images").insert(rows, { count: "exact" });
     if (error) fail("Unable to bulk import.", error);
-    return { inserted: count ?? rows.length };
+    return { inserted: count ?? rows.length, skipped };
   });
+
 
 type CloudinaryResource = {
   public_id: string;
