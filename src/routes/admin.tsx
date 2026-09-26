@@ -176,6 +176,7 @@ function OverviewTab({ adminKey }: { adminKey: string }) {
 type ProjectRow = {
   id: string; slug: string; name: string; description: string | null; location: string | null;
   cover_image_url: string | null; is_public: boolean; created_at: string; updated_at: string;
+  project_type: string | null; architectural_style: string | null; unit_type: string | null;
   image_count: number; open_comments: number;
 };
 
@@ -204,6 +205,9 @@ function ProjectsTab({ adminKey }: { adminKey: string }) {
         adminKey, id: editing.id, slug: editing.slug ?? "", name: editing.name ?? "",
         description: editing.description ?? null, location: editing.location ?? null,
         cover_image_url: editing.cover_image_url ?? null, is_public: editing.is_public ?? true,
+         project_type: editing.project_type ?? null,
+         architectural_style: editing.architectural_style ?? null,
+         unit_type: editing.unit_type ?? null,
       }});
       setEditing(null); await load();
     } catch (e) { alert(e instanceof Error ? e.message : "خطأ"); }
@@ -291,6 +295,23 @@ function ProjectsTab({ adminKey }: { adminKey: string }) {
             <Field label="الاسم"><input className="input" value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
             <Field label="Slug (بالإنجليزية)"><input className="input font-mono" value={editing.slug ?? ""} onChange={(e) => setEditing({ ...editing, slug: e.target.value })} /></Field>
             <Field label="الموقع"><input className="input" value={editing.location ?? ""} onChange={(e) => setEditing({ ...editing, location: e.target.value })} /></Field>
+             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+               <Field label="استخدام المشروع">
+                 <select className="input" value={editing.project_type ?? ""} onChange={(e) => setEditing({ ...editing, project_type: e.target.value || null })}>
+                   <option value="">غير محدد</option><option value="سكني">سكني</option><option value="تجاري">تجاري</option><option value="إداري">إداري</option><option value="ضيافة">ضيافة</option>
+                 </select>
+               </Field>
+               <Field label="الطراز المعماري">
+                 <select className="input" value={editing.architectural_style ?? ""} onChange={(e) => setEditing({ ...editing, architectural_style: e.target.value || null })}>
+                   <option value="">غير محدد</option><option value="مودرن">مودرن</option><option value="كلاسيك">كلاسيك</option><option value="نيو كلاسيك">نيو كلاسيك</option><option value="أندلسي">أندلسي</option>
+                 </select>
+               </Field>
+               <Field label="نوع الوحدة">
+                 <select className="input" value={editing.unit_type ?? ""} onChange={(e) => setEditing({ ...editing, unit_type: e.target.value || null })}>
+                   <option value="">غير محدد</option><option value="فيلا">فيلا</option><option value="شقة">شقة</option><option value="دوبلكس">دوبلكس</option><option value="بنتهاوس">بنتهاوس</option><option value="مكتب">مكتب</option><option value="محل">محل</option>
+                 </select>
+               </Field>
+             </div>
             <Field label="صورة الغلاف (URL)"><input className="input" value={editing.cover_image_url ?? ""} onChange={(e) => setEditing({ ...editing, cover_image_url: e.target.value })} /></Field>
             <Field label="الوصف"><textarea className="input min-h-[100px]" value={editing.description ?? ""} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></Field>
             <label className="flex items-center gap-2 text-sm">
