@@ -49,7 +49,7 @@ export const adminListProjects = createServerFn({ method: "POST" })
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
     const { data: projects, error } = await supabaseAdmin
       .from("projects")
-      .select("id, slug, name, description, location, cover_image_url, is_public, created_at, updated_at")
+      .select("id, slug, name, description, location, cover_image_url, project_type, architectural_style, unit_type, is_public, created_at, updated_at")
       .order("created_at", { ascending: false });
     if (error) fail("Unable to load projects.", error);
 
@@ -86,6 +86,9 @@ const projectInput = z.object({
   description: z.string().trim().max(2000).optional().nullable(),
   location: z.string().trim().max(200).optional().nullable(),
   cover_image_url: z.string().trim().max(1000).optional().nullable(),
+  project_type: z.string().trim().max(80).optional().nullable(),
+  architectural_style: z.string().trim().max(80).optional().nullable(),
+  unit_type: z.string().trim().max(80).optional().nullable(),
   is_public: z.boolean(),
 });
 
@@ -100,6 +103,9 @@ export const adminUpsertProject = createServerFn({ method: "POST" })
       description: data.description || null,
       location: data.location || null,
       cover_image_url: data.cover_image_url || null,
+      project_type: data.project_type || null,
+      architectural_style: data.architectural_style || null,
+      unit_type: data.unit_type || null,
       is_public: data.is_public,
       updated_at: new Date().toISOString(),
     };

@@ -20,7 +20,7 @@ function publicError(message: string, error: unknown): never {
 }
 
 const publicProjectSelect =
-  "id, slug, name, description, location, cover_image_url, created_at" as const;
+  "id, slug, name, description, location, cover_image_url, project_type, architectural_style, unit_type, created_at" as const;
 
 export const listProjects = createServerFn({ method: "GET" }).handler(async () => {
   const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
