@@ -347,6 +347,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          architectural_style: string | null
           cover_image_url: string | null
           created_at: string
           description: string | null
@@ -354,10 +355,13 @@ export type Database = {
           is_public: boolean
           location: string | null
           name: string
+          project_type: string | null
           slug: string
+          unit_type: string | null
           updated_at: string
         }
         Insert: {
+          architectural_style?: string | null
           cover_image_url?: string | null
           created_at?: string
           description?: string | null
@@ -365,10 +369,13 @@ export type Database = {
           is_public?: boolean
           location?: string | null
           name: string
+          project_type?: string | null
           slug: string
+          unit_type?: string | null
           updated_at?: string
         }
         Update: {
+          architectural_style?: string | null
           cover_image_url?: string | null
           created_at?: string
           description?: string | null
@@ -376,7 +383,9 @@ export type Database = {
           is_public?: boolean
           location?: string | null
           name?: string
+          project_type?: string | null
           slug?: string
+          unit_type?: string | null
           updated_at?: string
         }
         Relationships: []
