@@ -352,6 +352,15 @@ function ImagesTab({ adminKey }: { adminKey: string }) {
   const [bulkText, setBulkText] = useState("");
   const [bulkPhase, setBulkPhase] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const classify = useServerFn(adminClassifyImages);
+  const applyClassification = useServerFn(adminApplySuggestedClassification);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState<Awaited<ReturnType<typeof adminClassifyImages>> | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ pt: "", style: "", unit: "" });
+  const [applied, setApplied] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -396,7 +405,52 @@ function ImagesTab({ adminKey }: { adminKey: string }) {
     setBulkOpen(false); setBulkText(""); await loadImages();
   }
 
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 10 ? prev : [...prev, id]));
+  }
+  function selectAll() {
+    setSelectedIds(images.slice(0, 10).map((i) => i.id));
+  }
+  function clearSelection() {
+    setSelectedIds([]);
+    setAnalysis(null);
+    setAnalysisError(null);
+    setApplied(null);
+  }
+
+  async function runAnalysis() {
+    if (selectedIds.length === 0) return;
+    setAnalyzing(true); setAnalysisError(null); setAnalysis(null); setApplied(null); setAnalysisOpen(true);
+    try {
+      const r = await classify({ data: { adminKey, projectId, imageIds: selectedIds } });
+      setAnalysis(r);
+      setDraft({
+        pt: r.overall?.project_type ?? "",
+        style: r.overall?.architectural_style ?? "",
+        unit: r.overall?.unit_type ?? "",
+      });
+    } catch (e) {
+      setAnalysisError(e instanceof Error ? e.message : "تعذر التحليل");
+    } finally { setAnalyzing(false); }
+  }
+
+  async function applySuggestion() {
+    await applyClassification({ data: { adminKey, projectId, project_type: draft.pt || null, architectural_style: draft.style || null, unit_type: draft.unit || null } });
+    setApplied("تم تحديث تصنيف المشروع بنجاح.");
+  }
+
+  async function applyCaption(row: ImageRow, caption: string) {
+    await upsertImage({ data: {
+      adminKey, id: row.id, project_id: projectId, image_url: row.image_url, caption,
+      sort_order: row.sort_order,
+      phase: (row.phase as "start" | "execution" | "finishing" | "delivery" | null) ?? null,
+      captured_at: row.captured_at,
+    }});
+    await loadImages();
+  }
+
   const phaseLabels: Record<string, string> = { start: "البداية", execution: "التنفيذ", finishing: "التشطيب", delivery: "التسليم" };
+  const confidenceLabels: Record<string, string> = { high: "عالية", medium: "متوسطة", low: "منخفضة" };
 
   return (
     <div>
@@ -413,13 +467,28 @@ function ImagesTab({ adminKey }: { adminKey: string }) {
             className="inline-flex items-center gap-2 rounded-lg bg-[#030957] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">
             <Plus className="size-4" /> صورة جديدة
           </button>
+          <button onClick={selectAll} disabled={!projectId || images.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-muted disabled:opacity-50">
+            تحديد للتحليل (حتى 10)
+          </button>
+          <button onClick={() => void runAnalysis()} disabled={!projectId || selectedIds.length === 0 || analyzing}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#FFB900] px-4 py-2 text-sm font-semibold text-[#030957] hover:opacity-90 disabled:opacity-50">
+            <Sparkles className="size-4" /> تحليل ذكي{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
+          </button>
+          {selectedIds.length > 0 && (
+            <button onClick={clearSelection} className="rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-muted">
+              مسح التحديد
+            </button>
+          )}
         </div>
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {loading && <div className="col-span-full text-center text-muted-foreground py-12">جارٍ التحميل...</div>}
         {!loading && images.map((img) => (
-          <div key={img.id} className="group relative overflow-hidden rounded-xl border border-border bg-card">
+          <div key={img.id} className={`group relative overflow-hidden rounded-xl border bg-card transition ${selectedIds.includes(img.id) ? "border-[#FFB900] ring-2 ring-[#FFB900]" : "border-border"}`}>
+            <button onClick={() => toggleSelect(img.id)} title="تحديد للتحليل الذكي" className="absolute left-2 top-2 z-10 rounded-md bg-white/90 p-1 shadow transition hover:bg-white">
+              {selectedIds.includes(img.id) ? <CheckSquare className="size-4 text-[#030957]" /> : <Square className="size-4 text-gray-500" />}
+            </button>
             <div className="aspect-square overflow-hidden bg-muted">
               <img src={img.image_url} alt={img.caption ?? ""} className="h-full w-full object-cover transition group-hover:scale-105" loading="lazy" />
             </div>
@@ -487,6 +556,78 @@ function ImagesTab({ adminKey }: { adminKey: string }) {
             <button onClick={() => setBulkOpen(false)} className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted">إلغاء</button>
             <button onClick={() => void runBulk()} className="inline-flex items-center gap-2 rounded-lg bg-[#030957] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"><Upload className="size-4" /> استيراد</button>
           </div>
+        </Modal>
+      )}
+
+      {analysisOpen && (
+        <Modal onClose={() => { setAnalysisOpen(false); setSelectedIds([]); }} title="التحليل الذكي للصور">
+          {analyzing && (
+            <div className="py-10 text-center">
+              <Sparkles className="mx-auto size-8 animate-pulse text-[#FFB900]" />
+              <p className="mt-3 text-sm font-semibold">جارٍ تحليل {selectedIds.length} صورة بالذكاء الاصطناعي...</p>
+              <p className="mt-1 text-xs text-muted-foreground">قد يستغرق ذلك حتى دقيقة.</p>
+            </div>
+          )}
+          {!analyzing && analysisError && (
+            <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">{analysisError}</div>
+          )}
+          {!analyzing && !analysisError && analysis?.overall && (
+            <div className="space-y-4">
+              {applied && <div className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-800">{applied}</div>}
+              <div className="rounded-xl border border-border bg-muted/40 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#030957]">
+                  <Sparkles className="size-4 text-[#FFB900]" /> التصنيف المقترح للمشروع
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <Field label="استخدام المشروع">
+                    <select className="input" value={draft.pt} onChange={(e) => setDraft({ ...draft, pt: e.target.value })}>
+                      <option value="">— غير محدد —</option>
+                      {["سكني", "تجاري", "إداري", "ضيافة"].map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="الطراز المعماري">
+                    <select className="input" value={draft.style} onChange={(e) => setDraft({ ...draft, style: e.target.value })}>
+                      <option value="">— غير محدد —</option>
+                      {["مودرن", "كلاسيك", "نيو كلاسيك", "أندلسي"].map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="نوع الوحدة">
+                    <select className="input" value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })}>
+                      <option value="">— غير محدد —</option>
+                      {["فيلا", "شقة", "دوبلكس", "بنتهاوس", "مكتب", "محل"].map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </Field>
+                </div>
+                {analysis.overall.confidence && (
+                  <p className="mt-3 text-xs">درجة الثقة: <span className="font-semibold">{confidenceLabels[analysis.overall.confidence] ?? analysis.overall.confidence}</span></p>
+                )}
+                {analysis.overall.notes && <p className="mt-1 text-xs text-muted-foreground">{analysis.overall.notes}</p>}
+                <button onClick={() => void applySuggestion()} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#030957] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+                  <Save className="size-4" /> تطبيق على المشروع
+                </button>
+              </div>
+              {analysis.suggestions.some((s) => s.caption) && (
+                <div>
+                  <div className="text-sm font-bold text-[#030957]">تسميات مقترحة للصور</div>
+                  <div className="mt-2 max-h-56 space-y-2 overflow-y-auto">
+                    {analysis.suggestions.map((s) => {
+                      const row = images.find((i) => i.id === s.id);
+                      return s.caption && row ? (
+                        <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2">
+                          <img src={row.image_url} alt="" className="size-10 rounded object-cover" loading="lazy" />
+                          <span className="min-w-0 flex-1 text-xs">{s.caption}</span>
+                          <button onClick={() => void applyCaption(row, s.caption)} className="shrink-0 rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted">تطبيق</button>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {!analyzing && !analysisError && analysis && !analysis.overall && (
+            <p className="text-sm text-muted-foreground">لا توجد نتائج تحليل.</p>
+          )}
         </Modal>
       )}
     </div>
