@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { cloudinaryPublicId } from "@/lib/cloudinary-image";
 
+
 function fail(msg: string, err: unknown): never {
   console.error(`[AzGallery admin] ${msg}`, err);
   throw new Error(msg);
@@ -388,7 +389,68 @@ export const adminDeleteComment = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/* ----------------------------- AI CLASSIFICATION ----------------------------- */
+const classifyInput = z.object({
+  adminKey: z.string().min(8),
+  projectId: z.string().uuid(),
+  imageIds: z.array(z.string().uuid()).min(1).max(10),
+});
+
+export const adminClassifyImages = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => classifyInput.parse(d))
+  .handler(async ({ data }) => {
+    requireAdmin(data.adminKey);
+    const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
+    const { data: rows, error } = await supabaseAdmin
+      .from("project_images")
+      .select("id, image_url")
+      .eq("project_id", data.projectId)
+      .in("id", data.imageIds)
+      .order("sort_order", { ascending: true });
+    if (error) fail("Unable to load images.", error);
+    const list = rows ?? [];
+    if (list.length === 0) return { overall: null, suggestions: [] };
+
+    const { classifyProjectImages } = await import("@/lib/ai-classify.server");
+    const result = await classifyProjectImages(list.map((r: { image_url: string }) => r.image_url));
+    return {
+      overall: result.overall,
+      suggestions: list.map((row: { id: string; image_url: string }, i: number) => ({
+        id: row.id,
+        image_url: row.image_url,
+        caption: result.images.find((s) => s.index === i + 1)?.caption ?? null,
+      })),
+    };
+  });
+
+const applyClassificationInput = z.object({
+  adminKey: z.string().min(8),
+  projectId: z.string().uuid(),
+  project_type: z.string().trim().max(80).nullable(),
+  architectural_style: z.string().trim().max(80).nullable(),
+  unit_type: z.string().trim().max(80).nullable(),
+});
+
+export const adminApplySuggestedClassification = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => applyClassificationInput.parse(d))
+  .handler(async ({ data }) => {
+    requireAdmin(data.adminKey);
+    const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
+    const { error } = await supabaseAdmin
+      .from("projects")
+      .update({
+        project_type: data.project_type,
+        architectural_style: data.architectural_style,
+        unit_type: data.unit_type,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.projectId);
+    if (error) fail("Unable to apply classification.", error);
+    return { ok: true };
+  });
+
 /* ----------------------------- SETTINGS ----------------------------- */
+
 const settingsSchema = z.object({
   adminKey: z.string().min(8),
   comments_enabled: z.boolean(),
