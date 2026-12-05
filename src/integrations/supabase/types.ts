@@ -26,6 +26,7 @@ export type Database = {
           request_id: string | null
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           file_name: string
@@ -79,6 +80,7 @@ export type Database = {
           show_phase_badges: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           comments_enabled?: boolean
           default_grid_columns?: number
@@ -121,6 +123,7 @@ export type Database = {
           visitor_name: string
           visitor_phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -178,6 +181,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description: string
@@ -215,6 +219,7 @@ export type Database = {
           request_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -251,6 +256,7 @@ export type Database = {
           type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -282,6 +288,7 @@ export type Database = {
           role: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -315,6 +322,7 @@ export type Database = {
           project_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           captured_at?: string | null
@@ -360,6 +368,7 @@ export type Database = {
           unit_type: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           architectural_style?: string | null
           cover_image_url?: string | null
@@ -408,6 +417,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           additional_services?: string | null
           area?: number | null
@@ -461,6 +471,7 @@ export type Database = {
           request_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string | null
@@ -492,6 +503,7 @@ export type Database = {
           id: number
           marker: string
         }
+        ComputedFields: never
         Insert: {
           id: number
           marker?: string
