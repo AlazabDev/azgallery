@@ -15,14 +15,14 @@ function requireAdmin(adminKey: string) {
 const keyInput = z.object({ adminKey: z.string().min(8) });
 
 export const adminVerify = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => keyInput.parse(d))
+  .validator((d: unknown) => keyInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     return { ok: true };
   });
 
 export const adminOverview = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => keyInput.parse(d))
+  .validator((d: unknown) => keyInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -44,7 +44,7 @@ export const adminOverview = createServerFn({ method: "POST" })
   });
 
 export const adminListProjects = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => keyInput.parse(d))
+  .validator((d: unknown) => keyInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -94,7 +94,7 @@ const projectInput = z.object({
 });
 
 export const adminUpsertProject = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => projectInput.parse(d))
+  .validator((d: unknown) => projectInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -123,7 +123,7 @@ export const adminUpsertProject = createServerFn({ method: "POST" })
   });
 
 export const adminDeleteProject = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ adminKey: z.string().min(8), id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ adminKey: z.string().min(8), id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -135,7 +135,7 @@ export const adminDeleteProject = createServerFn({ method: "POST" })
   });
 
 export const adminListImages = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ adminKey: z.string().min(8), projectId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ adminKey: z.string().min(8), projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -160,7 +160,7 @@ const imageInput = z.object({
 });
 
 export const adminUpsertImage = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => imageInput.parse(d))
+  .validator((d: unknown) => imageInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -185,7 +185,7 @@ export const adminUpsertImage = createServerFn({ method: "POST" })
   });
 
 export const adminDeleteImage = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ adminKey: z.string().min(8), id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ adminKey: z.string().min(8), id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -196,7 +196,7 @@ export const adminDeleteImage = createServerFn({ method: "POST" })
   });
 
 export const adminBulkImportImages = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({
+  .validator((d: unknown) => z.object({
     adminKey: z.string().min(8),
     projectId: z.string().uuid(),
     urls: z.array(z.string().trim().min(1)).min(1).max(500),
@@ -297,7 +297,7 @@ function addCloudinaryTransform(url: string, transform: string) {
 }
 
 export const adminListCloudinaryImages = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => cloudinaryListInput.parse(d))
+  .validator((d: unknown) => cloudinaryListInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { cloudName, apiKey, apiSecret } = requireCloudinaryConfig();
@@ -348,7 +348,7 @@ export const adminListCloudinaryImages = createServerFn({ method: "POST" })
   });
 
 export const adminListComments = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({
+  .validator((d: unknown) => z.object({
     adminKey: z.string().min(8),
     status: z.enum(["open", "resolved", "all"]).default("all"),
   }).parse(d))
@@ -366,7 +366,7 @@ export const adminListComments = createServerFn({ method: "POST" })
   });
 
 export const adminSetCommentStatus = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({
+  .validator((d: unknown) => z.object({
     adminKey: z.string().min(8),
     id: z.string().uuid(),
     status: z.enum(["open", "resolved"]),
@@ -380,7 +380,7 @@ export const adminSetCommentStatus = createServerFn({ method: "POST" })
   });
 
 export const adminDeleteComment = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ adminKey: z.string().min(8), id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ adminKey: z.string().min(8), id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -397,7 +397,7 @@ const classifyInput = z.object({
 });
 
 export const adminClassifyImages = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => classifyInput.parse(d))
+  .validator((d: unknown) => classifyInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -432,7 +432,7 @@ const applyClassificationInput = z.object({
 });
 
 export const adminApplySuggestedClassification = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => applyClassificationInput.parse(d))
+  .validator((d: unknown) => applyClassificationInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -465,7 +465,7 @@ const settingsSchema = z.object({
 });
 
 export const adminGetSettings = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => keyInput.parse(d))
+  .validator((d: unknown) => keyInput.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { supabaseAdmin: _sa } = await import("@/integrations/supabase/client.server"); const supabaseAdmin: any = _sa;
@@ -476,7 +476,7 @@ export const adminGetSettings = createServerFn({ method: "POST" })
   });
 
 export const adminUpdateSettings = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => settingsSchema.parse(d))
+  .validator((d: unknown) => settingsSchema.parse(d))
   .handler(async ({ data }) => {
     requireAdmin(data.adminKey);
     const { adminKey: _k, ...patch } = data;

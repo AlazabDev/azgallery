@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  lazyRouteComponent,
   Outlet,
   Link,
   createRootRouteWithContext,
@@ -22,22 +23,6 @@ function NotFoundComponent() {
         <Link to="/" className="mt-6 inline-block rounded-md bg-primary px-5 py-2 text-primary-foreground">
           الرئيسية
         </Link>
-      </div>
-    </div>
-  );
-}
-
-function ErrorComponent({ reset }: { error: Error; reset: () => void }) {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold">حدث خطأ غير متوقع</h1>
-        <button
-          onClick={reset}
-          className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground"
-        >
-          إعادة المحاولة
-        </button>
       </div>
     </div>
   );
@@ -77,7 +62,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: lazyRouteComponent(
+    () => import("@/components/RootErrorComponent"),
+    "RootErrorComponent",
+  ),
 });
 
 function RootShell({ children }: { children: ReactNode }) {
