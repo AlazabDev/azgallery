@@ -17,7 +17,7 @@ export function createLovableAiGatewayRunIdFetch(initialRunId?: string) {
         headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
       }
       const response = await fetch(input, { ...init, headers });
-      runId = runId ?? response.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
+      runId = runId ?? (response.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined);
       return response;
     },
   };

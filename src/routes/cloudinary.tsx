@@ -89,12 +89,17 @@ function CloudinaryPage() {
     }
   }
 
-  async function loadCloudinary(reset = true): Promise<string | null> {
+  async function loadCloudinary(reset = true, cursorOverride?: string | null): Promise<string | null> {
     setLoading(true);
     setError(null);
     try {
       const result = await listCloudinary({
-        data: { adminKey, prefix, maxResults, cursor: reset ? null : nextCursor },
+        data: {
+          adminKey,
+          prefix,
+          maxResults,
+          cursor: reset ? null : cursorOverride === undefined ? nextCursor : cursorOverride,
+        },
       });
       setImages((prev) => {
         const base = reset ? [] : prev;
@@ -124,7 +129,7 @@ function CloudinaryPage() {
       let guard = 0;
       while (cursor && guard < 100) {
         guard++;
-        cursor = await loadCloudinary(false);
+        cursor = await loadCloudinary(false, cursor);
       }
     } finally {
       setAutoLoading(false);

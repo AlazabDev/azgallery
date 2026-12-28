@@ -62,7 +62,7 @@ export const listProjects = createServerFn({ method: "GET" }).handler(async () =
 });
 
 export const getProject = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(d))
+  .validator((d: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(d))
   .handler(async ({ data }) => {
     const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
     const { data: project, error } = await supabaseAdmin
@@ -98,7 +98,7 @@ export const getProject = createServerFn({ method: "GET" })
   });
 
 export const getImageComments = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ imageId: z.string().uuid() }).parse(d),
   )
   .handler(async ({ data }) => {
@@ -136,7 +136,7 @@ const commentSchema = z.object({
 });
 
 export const addComment = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => commentSchema.parse(d))
+  .validator((d: unknown) => commentSchema.parse(d))
   .handler(async ({ data }) => {
     const { getPublicSupabase } = await import("@/lib/supabase-public.server"); const supabaseAdmin: any = getPublicSupabase();
 
